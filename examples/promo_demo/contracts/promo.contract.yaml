@@ -1,0 +1,103 @@
+spec_id: SPEC-PROMO-2026-01
+vectors:
+  - case_id: test_promo_exact_threshold
+    source_rule_ids:
+      - RULE-PROMO-001
+    baseline_targets:
+      - skus
+      - promo_rules
+    preconditions:
+      sku_price_cents: 20000
+      promo_threshold_cents: 20000
+      promo_discount_cents: 3000
+    input_vector:
+      operation: POST /api/v1/orders
+      actor_role: buyer
+      concurrency: 1
+      business_params:
+        sku_id: "${seed.eligible_sku_id}"
+        quantity: 1
+        coupon_ids: []
+    assertions:
+      - assertion_id: AST-001
+        source_rule_id: RULE-PROMO-001
+        target_layer: http_response
+        targets: []
+        path: $.status_code
+        operator: eq
+        expected: 200
+      - assertion_id: AST-002
+        source_rule_id: RULE-PROMO-001
+        target_layer: http_response
+        targets: []
+        path: $.body.payable_amount
+        operator: eq
+        expected: 17000
+      - assertion_id: AST-003
+        source_rule_id: RULE-PROMO-001
+        target_layer: state_diff
+        targets:
+          - promo_ledger
+        path: $.changes.promo_ledger.inserted_count
+        operator: eq
+        expected: 1
+
+  - case_id: test_promo_below_threshold
+    source_rule_ids:
+      - RULE-PROMO-002
+    baseline_targets:
+      - skus
+      - promo_rules
+    preconditions:
+      sku_price_cents: 15000
+      promo_threshold_cents: 20000
+    input_vector:
+      operation: POST /api/v1/orders
+      actor_role: buyer
+      concurrency: 1
+      business_params:
+        sku_id: "${seed.cheap_sku_id}"
+        quantity: 1
+        coupon_ids: []
+    assertions:
+      - assertion_id: AST-004
+        source_rule_id: RULE-PROMO-002
+        target_layer: http_response
+        targets: []
+        path: $.status_code
+        operator: eq
+        expected: 200
+      - assertion_id: AST-005
+        source_rule_id: RULE-PROMO-002
+        target_layer: http_response
+        targets: []
+        path: $.body.payable_amount
+        operator: eq
+        expected: 15000
+      - assertion_id: AST-006
+        source_rule_id: RULE-PROMO-002
+        target_layer: state_diff
+        targets:
+          - promo_ledger
+        path: $.changes.promo_ledger.inserted_count
+        operator: eq
+        expected: 0
+
+  - case_id: test_coupon_concurrent_grab_10_to_1
+    source_rule_ids:
+      - RULE-COUPON-CONCURRENCY-002
+    baseline_targets:
+      - coupon_pools
+    state_targets:
+      - coupon_pools
+      - coupon_claims
+    preconditions:
+      coupon_remaining_stock: 1
+    input_vector:
+      operation: POST /api/v1/coupons/grab
+      actor_role: buyer
+      concurrency: 10
+      business_params:
+        pool_id: "${seed.limited_pool_id}"
+    assertions: []
+    oracle_ref: examples/promo_demo/oracles/coupon_concurrency.py:verify_single_winner

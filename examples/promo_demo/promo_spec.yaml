@@ -1,0 +1,43 @@
+spec_id: SPEC-PROMO-2026-01
+version: "1.0"
+source_files:
+  - examples/promo_demo/promo_spec.yaml
+rules:
+  - rule_id: RULE-PROMO-001
+    title: 订单实付满200元减30元
+    condition: 单笔订单商品总金额达到或超过 20000 分（200元）
+    action: 扣减 3000 分优惠并在 promo_ledger 写入一条优惠流水
+    constraints:
+      - 优惠后实付金额等于总金额减去 3000 分
+      - 必须持久化一条关联 order_id 的优惠流水
+    acceptance:
+      - 购买 20000 分商品时，payable_amount 返回 17000，promo_ledger 新增 1 条记录
+    target_operations:
+      - POST /api/v1/orders
+    high_risk: true
+
+  - rule_id: RULE-PROMO-002
+    title: 订单不满200元不触发满减
+    condition: 单笔订单商品总金额低于 20000 分
+    action: 不扣减优惠金额且不写入 promo_ledger 流水
+    constraints:
+      - payable_amount 必须等于原商品总金额
+      - promo_ledger 不得新增流水
+    acceptance:
+      - 购买 15000 分商品时，payable_amount 返回 15000，promo_ledger 新增 0 条记录
+    target_operations:
+      - POST /api/v1/orders
+    high_risk: false
+
+  - rule_id: RULE-COUPON-CONCURRENCY-002
+    title: 限量券高并发抢占仅一次成功
+    condition: 库存仅剩 1 张的优惠券池同时收到 10 个并发抢券请求
+    action: 原子扣减库存并写入唯一领取记录
+    constraints:
+      - 10 次请求中必须严格仅有 1 次返回 200、9 次返回 409
+      - 最终剩余库存为 0（不得超卖至负数）
+    acceptance:
+      - 并发完成后 coupon_pools.remaining_stock == 0 且 coupon_claims 新增 1 条
+    target_operations:
+      - POST /api/v1/coupons/grab
+    high_risk: true

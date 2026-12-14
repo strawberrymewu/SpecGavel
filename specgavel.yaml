@@ -1,0 +1,57 @@
+project_name: SpecGavel
+base_url: "http://127.0.0.1:18080"
+reports_dir: "reports"
+contracts_dir: "examples/promo_demo/contracts"
+oracles_dir: "examples/promo_demo/oracles"
+skills_dir: "skills"
+spec_file: "examples/promo_demo/promo_spec.yaml"
+
+llm:
+  provider: "offline"   # Use "offline" without API key, or "openai_compatible" with SPECGAVEL_LLM_API_KEY
+  base_url: "https://api.openai.com/v1"
+  model: "gpt-4o-mini"
+  api_key_env: "SPECGAVEL_LLM_API_KEY"
+
+adapters:
+  auth_provider: "bearer"
+  subject_allocator: "default"
+  state_observer: "sqlite"
+  db_path: "demo.db"
+  table_key_filters:
+    promo_ledger: "actor_id"
+    coupon_pools: "pool_id"
+    coupon_claims: "pool_id"
+
+orchestrator:
+  max_data_retries: 2
+  max_env_retries: 1
+  env_circuit_breaker_threshold: 3
+  max_audit_build_loops: 2
+  enable_llm_verifier: false
+  convergence:
+    max_iterations: 3
+    min_coverage_gain_per_round: 0.01
+    max_no_gain_streak: 2
+
+harness:
+  request_timeout_sec: 10.0
+  redaction:
+    global_sensitive_keys:
+      - password
+      - secret
+      - token
+      - authorization
+      - mobile
+      - id_card
+      - api_key
+      - x-api-key
+    mask_pattern: "***REDACTED***"
+  correlation_extractors:
+    - jsonpath: "$.body.data.order_id"
+      key_name: "order_id"
+    - jsonpath: "$.body.order_id"
+      key_name: "order_id"
+    - jsonpath: "$.body.data.coupon_record_id"
+      key_name: "coupon_record_id"
+    - jsonpath: "$.body.coupon_record_id"
+      key_name: "coupon_record_id"

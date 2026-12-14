@@ -1,0 +1,28 @@
+# macOS / OS
+.DS_Store
+
+# Local Agent Rules & Skills
+AGENTS.md
+.agents/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Test / Verification / Runtime Artifacts
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+reports/
+*.db
+*.sqlite
+*.sqlite3
